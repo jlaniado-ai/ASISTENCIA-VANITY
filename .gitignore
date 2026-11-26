@@ -1,0 +1,6 @@
+*.json
+*.xls
+*.xlsx
+*.db
+__pycache__/
+.env
