@@ -1,0 +1,25 @@
+# Asistencia Vanity - Servidor Render
+
+Sube estos dos archivos a tu repositorio de GitHub:
+
+1. `app.py`
+2. `requirements.txt`
+
+## Pasos en Render
+
+1. Ve a https://dashboard.render.com
+2. New → Web Service
+3. Conecta tu repo `ASISTENCIA-VANITY`
+4. Configura:
+   - **Name**: asistencia-vanity
+   - **Root Directory**: (déjalo vacío)
+   - **Runtime**: Python 3
+   - **Build Command**: `pip install -r requirements.txt`
+   - **Start Command**: `gunicorn app:app`
+   - **Plan**: Free
+5. Create Web Service
+
+Cuando termine el deploy, te dará una URL tipo:
+`https://asistencia-vanity.onrender.com`
+
+Esa URL es la que usará el cliente de cada tienda.
