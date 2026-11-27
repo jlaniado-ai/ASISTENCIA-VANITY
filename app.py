@@ -23,9 +23,40 @@ from flask_cors import CORS
 app = Flask(__name__)
 CORS(app)
 
-DATABASE_URL = os.environ.get("DATABASE_URL", "")
-TOKEN_TIENDA = os.environ.get("TOKEN_TIENDA", "")
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+ORIGEN_CONFIG = {}  # de donde salio cada variable (nunca su valor)
+
+
+def _config(nombre):
+    """Lee una variable de configuracion de forma tolerante.
+
+    1. Variable de entorno exacta.
+    2. Variable con el nombre mal escrito (espacios o minusculas).
+    3. "Secret File" de Render (/etc/secrets/NOMBRE o ./NOMBRE).
+    """
+    valor = os.environ.get(nombre, "").strip().strip('"').strip("'")
+    if valor:
+        ORIGEN_CONFIG[nombre] = "variable"
+        return valor
+    for clave, v in os.environ.items():
+        if clave != nombre and clave.strip().upper() == nombre and v.strip():
+            ORIGEN_CONFIG[nombre] = "variable con nombre mal escrito: %r" % clave
+            return v.strip().strip('"').strip("'")
+    for ruta in ("/etc/secrets/" + nombre, nombre):
+        try:
+            with open(ruta, encoding="utf-8") as f:
+                valor = f.read().strip().strip('"').strip("'")
+            if valor:
+                ORIGEN_CONFIG[nombre] = "archivo secreto " + ruta
+                return valor
+        except OSError:
+            pass
+    ORIGEN_CONFIG[nombre] = "falta" if nombre not in os.environ else "existe pero vacia"
+    return ""
+
+
+DATABASE_URL = _config("DATABASE_URL")
+TOKEN_TIENDA = _config("TOKEN_TIENDA")
+ADMIN_PASSWORD = _config("ADMIN_PASSWORD")
 ZONA = ZoneInfo(os.environ.get("ZONA_HORARIA", "America/Mexico_City"))
 
 TIPOS_MARCAJE = ("entrada", "salida", "salida_comida", "regreso_comida")
@@ -204,6 +235,10 @@ def health():
         estado["base_de_datos"] = "ok"
     except Exception as e:  # noqa: BLE001
         estado["base_de_datos"] = "error: " + e.__class__.__name__
+    # Diagnostico sin valores secretos
+    estado["configuracion"] = ORIGEN_CONFIG
+    estado["servicio"] = os.environ.get("RENDER_SERVICE_NAME", "desconocido")
+    estado["commit"] = os.environ.get("RENDER_GIT_COMMIT", "")[:7] or "desconocido"
     return jsonify(estado)
 
 
